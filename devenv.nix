@@ -49,6 +49,7 @@ in
     '')
   ];
 
+  scripts.doctor.exec = builtins.readFile ./scripts/doctor.sh;
   scripts.android-doctor.exec = builtins.readFile ./scripts/doctor.sh;
   scripts.build-debug.exec = ''
     set -euo pipefail
