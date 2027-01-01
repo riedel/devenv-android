@@ -26,11 +26,11 @@ are grouped under this directory.
 4. Create `config/android-app.env` with app-specific values:
 
    ```sh
-   ANDROID_APP_NAME="Example app"
-   ANDROID_APP_PACKAGE="com.example.app"
-   ANDROID_APP_ACTIVITY="com.example.app.MainActivity"
-   ANDROID_APP_APK="app/build/outputs/apk/debug/app-debug.apk"
-   ANDROID_GRADLE_BUILD_TASK=":app:assembleDebug"
+   : "${ANDROID_APP_NAME:=Example app}"
+   : "${ANDROID_APP_PACKAGE:=com.example.app}"
+   : "${ANDROID_APP_ACTIVITY:=com.example.app.MainActivity}"
+   : "${ANDROID_APP_APK:=app/build/outputs/apk/debug/app-debug.apk}"
+   : "${ANDROID_GRADLE_BUILD_TASK:=:app:assembleDebug}"
    ```
 
    The file is sourced as trusted shell syntax. Store only non-secret build and

@@ -42,11 +42,11 @@ The normal workflow uses `:app:assembleDebug` and
 Waydroid launcher settings in `config/android-app.env`:
 
 ```sh
-ANDROID_APP_NAME="My Android app"
-ANDROID_APP_PACKAGE="com.example.app"
-ANDROID_APP_ACTIVITY="com.example.app.MainActivity"
-ANDROID_APP_APK="app/build/outputs/apk/debug/app-debug.apk"
-ANDROID_GRADLE_BUILD_TASK=":app:assembleDebug"
+: "${ANDROID_APP_NAME:=My Android app}"
+: "${ANDROID_APP_PACKAGE:=com.example.app}"
+: "${ANDROID_APP_ACTIVITY:=com.example.app.MainActivity}"
+: "${ANDROID_APP_APK:=app/build/outputs/apk/debug/app-debug.apk}"
+: "${ANDROID_GRADLE_BUILD_TASK:=:app:assembleDebug}"
 ```
 
 The file is trusted shell syntax and is sourced by toolkit scripts. Keep
