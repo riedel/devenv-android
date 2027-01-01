@@ -1,0 +1,37 @@
+diff --git a/internal/agent/speech.go b/internal/agent/speech.go
+index 992c673..f444fb0 100644
+--- a/internal/agent/speech.go
++++ b/internal/agent/speech.go
+@@ -80,0 +81 @@ type SpeechView struct {
++	Traversal    string `json:"traversal,omitempty"`
+@@ -127,0 +129,3 @@ func (v *SpeechView) text() string {
++	if v.Traversal != "" {
++		fmt.Fprintln(&b, v.Traversal)
++	}
+@@ -450 +454 @@ func (h *Handlers) talkBackSpeech(ctx context.Context, s *session, target string
+-	kb, err := adb.OpenKeyboard(ctx)
++	brand, err := adb.Shell(ctx, "getprop", "ro.product.brand")
+@@ -454,2 +458,14 @@ func (h *Handlers) talkBackSpeech(ctx context.Context, s *session, target string
+-	defer kb.Close()
+-	view.Answered = h.answerKeymapNotice(ctx, s)
++	waydroid := strings.TrimSpace(string(brand)) == "waydroid"
++	var kb *device.Keyboard
++	if waydroid {
++		// Headless Waydroid cannot see the USB keyboard created by hid.
++		// TalkBack follows input focus, which skips non-tabbable content.
++		view.Traversal = "Waydroid Tab order; keyboard-focusable controls only."
++	} else {
++		kb, err = adb.OpenKeyboard(ctx)
++		if err != nil {
++			return nil, err
++		}
++		defer kb.Close()
++		view.Answered = h.answerKeymapNotice(ctx, s)
++	}
+@@ -459 +475,5 @@ func (h *Handlers) talkBackSpeech(ctx context.Context, s *session, target string
+-		if err := kb.Press(device.ModAlt, device.KeyRight); err != nil {
++		if waydroid {
++			if _, err := adb.Shell(ctx, "input", "keyevent", "KEYCODE_TAB"); err != nil {
++				return "", nil, err
++			}
++		} else if err := kb.Press(device.ModAlt, device.KeyRight); err != nil {
