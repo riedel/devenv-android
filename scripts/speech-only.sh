@@ -57,7 +57,7 @@ fi
 # Exclude old announcements and all UI metadata, including focus labels.
 read_speech() {
     [[ $cutoff =~ ^[0-9]+\.[0-9]{3}$ ]] || exit 1
-    android logcat -d --pid="$pid" -v epoch -T "$start" -e 'Speaking fragment|onFragmentRangeStarted' |
+    android logcat -d --pid="$pid" -v epoch -T "$start" -e "'Speaking fragment|onFragmentRangeStarted'" |
         awk -v from="$start" -v until="$cutoff" '$1 >= from && $1 < until' |
         sed -nE 's/^.* V talkback: SpeechControllerImpl: Speaking fragment text="(.*)", utteranceId=talkback_[0-9]+, .*/speech: \1/p; /onFragmentRangeStarted/s/^([0-9.]+) .*/word: \1/p'
 }
