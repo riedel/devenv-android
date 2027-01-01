@@ -69,9 +69,10 @@ devenv --profile waydroid shell -- waydroid-shot
 the verified ADB serial. Deploy uses `adb install -r`, preserves app data, and
 does not build. `waydroid-shot` writes a local PNG under `screenshots/`.
 
-The optional `avd` profile supplies an Android emulator. AVD name, port, and
-system-image package can be changed through `ANDROID_AVD_NAME`,
-`ANDROID_AVD_PORT`, and `ANDROID_AVD_PACKAGE` in the consumer config.
+The optional `avd` profile supplies an Android emulator and an API 35 x86_64
+system image. AVD name and port can be changed through `ANDROID_AVD_NAME` and
+`ANDROID_AVD_PORT`; changing the Android API or ABI also requires changing the
+SDK package list in the module and updating the consumer's lockfile.
 
 ## Skills
 
@@ -109,3 +110,7 @@ nix develop 'https://nixomatic.com/?p=go,git' --accept-flake-config \
 TalkBack verbose logs contain spoken text. Use disposable data, keep secrets
 off-screen, restore the original accessibility/TTS settings, and do not publish
 raw transcripts or device diagnostics without review.
+
+The recorder writes its transcript, ADB serial, and TalkBack PID under
+`build/speech/` by default. Ensure that path is ignored and local in the
+consumer repository; override it with `ANDROID_A11Y_OUTPUT_DIR` if needed.

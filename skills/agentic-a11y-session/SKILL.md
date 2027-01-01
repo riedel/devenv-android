@@ -18,6 +18,9 @@ performance.
   `scripts/speech-only.sh`. Configure package/activity/build task values for
   the target. For a second app variant, override `ANDROID_APP_PACKAGE` for each
   launch/action or provide a separate config file.
+- The recorder writes speech, comments, ADB serial, and TalkBack PID under
+  `build/speech/<session>` by default. Keep that directory ignored and local;
+  `ANDROID_A11Y_OUTPUT_DIR` can select a different local destination.
 - Use TalkBack and a functioning TTS engine. The recorder reads TalkBack's
   verbose speech logs; it does not capture or verify audible audio.
 - Record initial screen-reader and TTS settings. Restore them after every run.
