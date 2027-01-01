@@ -126,9 +126,9 @@ gh api graphql \
 
 Omit `cursor` on the first request. While the outer `hasNextPage` is true,
 repeat with `-F cursor="$END_CURSOR"` using the returned outer `endCursor`.
-Thread comments are included with each thread so resolution state and feedback
-stay together; if a thread's comments have `hasNextPage`, paginate that nested
-connection too, using its own `endCursor`.
+The GraphQL query includes up to 100 comments per thread for convenient
+correlation. For an exhaustive comment/reply inventory, use the paginated REST
+comments endpoint above; match GraphQL `databaseId` to the REST comment `id`.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
