@@ -62,7 +62,7 @@ before pushing another iteration.
 
 Immediately after `gh pr create` succeeds, start an event-driven PR watch; do
 not leave the new PR with only a one-time status check. Capture its URL and head
-SHA, inspect its current state with `gh pr view` and `gh pr checks`, then start:
+SHA, then start the listener in a live terminal/session that remains available:
 
 ```sh
 gh event listen --resource "$PR_URL" --follow \
@@ -71,6 +71,12 @@ gh event listen --resource "$PR_URL" --follow \
 
 For each event, fetch the current PR, reviews, inline comments, and checks;
 events can be duplicated and are only signals to re-read authoritative state.
+The listener does not replay events from before it attaches, so once it reports
+that it is attached, immediately reread `gh pr view` and `gh pr checks` to close
+the startup gap. Keep the listener's event stream visible; when an event
+arrives, inspect its current state from another terminal/session while leaving
+the listener running. Review-submitted events cover inline review feedback;
+`comment.created` covers ordinary PR comments, not review comments.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
