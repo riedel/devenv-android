@@ -57,3 +57,23 @@ before pushing another iteration.
   threads again. Treat old CI/review results as stale after a new head.
 - Do not change repository permissions, branch rules, or use privileged
   credentials to work around a blocked push.
+
+## Start the post-creation loop
+
+Immediately after `gh pr create` succeeds, start an event-driven PR watch; do
+not leave the new PR with only a one-time status check. Capture its URL and head
+SHA, inspect its current state with `gh pr view` and `gh pr checks`, then start:
+
+```sh
+gh event listen --resource "$PR_URL" --follow \
+  --event com.github.pull_request.review.submitted.v1,com.github.pull_request.comment.created.v1,com.github.pull_request.state.changed.v1,com.github.pull_request.head.changed.v1,com.github.pull_request.check_suite.status.changed.v1
+```
+
+For each event, fetch the current PR, reviews, inline comments, and checks;
+events can be duplicated and are only signals to re-read authoritative state.
+If checks fail or new actionable feedback arrives, investigate, fix, verify
+locally, push, and continue the watch on the new head. Stop only when the PR is
+merged/closed, the user cancels the watch, or the available session cannot keep
+an event listener active. Do not simulate this loop with sleep or repeated
+polling; if the session cannot stay active, state that clearly and arrange an
+event-driven follow-up if available.
