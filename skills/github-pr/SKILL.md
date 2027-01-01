@@ -109,7 +109,14 @@ gh api graphql \
     repository(owner:$owner, name:$name) {
       pullRequest(number:$number) {
         reviewThreads(first:100, after:$cursor) {
-          nodes { isResolved isOutdated }
+          nodes {
+            isResolved
+            isOutdated
+            comments(first:100) {
+              nodes { databaseId author { login } body path line }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
           pageInfo { hasNextPage endCursor }
         }
       }
@@ -117,7 +124,11 @@ gh api graphql \
   }'
 ```
 
-Repeat with `-F cursor="$END_CURSOR"` for each additional page.
+Omit `cursor` on the first request. While the outer `hasNextPage` is true,
+repeat with `-F cursor="$END_CURSOR"` using the returned outer `endCursor`.
+Thread comments are included with each thread so resolution state and feedback
+stay together; if a thread's comments have `hasNextPage`, paginate that nested
+connection too, using its own `endCursor`.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
