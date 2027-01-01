@@ -75,8 +75,14 @@ The listener does not replay events from before it attaches, so once it reports
 that it is attached, immediately reread `gh pr view` and `gh pr checks` to close
 the startup gap. Keep the listener's event stream visible; when an event
 arrives, inspect its current state from another terminal/session while leaving
-the listener running. Review-submitted events cover inline review feedback;
-`comment.created` covers ordinary PR comments, not review comments.
+the listener running. After every review event, fetch the review and all inline
+review comments. `comment.created` covers ordinary PR comments, not review
+comments. The currently documented `gh event listen` event types do not include
+a separate inline review-comment event, so this listener alone cannot guarantee
+wakeup for a later inline-thread reply. If continuous notification for those
+replies is required, use a supported webhook/notification integration; otherwise
+state this limitation and fetch all inline comments whenever another PR event
+prompts a state refresh.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
