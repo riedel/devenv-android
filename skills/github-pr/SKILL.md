@@ -83,6 +83,18 @@ wakeup for a later inline-thread reply. If continuous notification for those
 replies is required, use a supported webhook/notification integration; otherwise
 state this limitation and fetch all inline comments whenever another PR event
 prompts a state refresh.
+
+Use the paginated REST endpoints to inspect all submitted reviews and inline
+review comments; `gh pr view --comments` by itself is not a complete inline
+thread inventory:
+
+```sh
+gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/reviews"
+gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/comments"
+```
+
+Also inspect replies (`in_reply_to_id`) and unresolved threads when the review
+workflow requires resolving feedback.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
