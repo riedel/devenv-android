@@ -89,12 +89,35 @@ review comments; `gh pr view --comments` by itself is not a complete inline
 thread inventory:
 
 ```sh
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+OWNER=${repo%%/*}
+REPO=${repo#*/}
+PR_NUMBER=$(gh pr view --json number --jq .number)
+
 gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/reviews"
 gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/comments"
 ```
 
-Also inspect replies (`in_reply_to_id`) and unresolved threads when the review
-workflow requires resolving feedback.
+The comments endpoint includes replies (`in_reply_to_id`), but not GitHub's
+thread-resolution flag. When resolution status matters, query GraphQL
+`reviewThreads` and follow `pageInfo.endCursor` until `hasNextPage` is false:
+
+```sh
+gh api graphql \
+  -F owner="$OWNER" -F name="$REPO" -F number="$PR_NUMBER" \
+  -f query='query($owner:String!, $name:String!, $number:Int!, $cursor:String) {
+    repository(owner:$owner, name:$name) {
+      pullRequest(number:$number) {
+        reviewThreads(first:100, after:$cursor) {
+          nodes { isResolved isOutdated }
+          pageInfo { hasNextPage endCursor }
+        }
+      }
+    }
+  }'
+```
+
+Repeat with `-F cursor="$END_CURSOR"` for each additional page.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop only when the PR is
 merged/closed, the user cancels the watch, or the available session cannot keep
