@@ -34,9 +34,17 @@ accepting or rejecting it.
 - Fix actionable findings with focused regression coverage when practical.
 - Reply to the specific inline thread with concise evidence. Do not claim a fix
   until it is pushed to the PR head. Resolve the thread once the fix is
-  verified; check that GitHub shows it resolved. For Markdown through a shell,
-  use a quoted heredoc with `--body-file -` or `gh api -F body=@-` so backticks
-  and dollar signs are sent literally.
+  verified; check that GitHub shows it resolved. To reply inline, use the
+  thread's original REST comment ID. Use `gh pr comment --body-file -` for
+  conversation comments. A quoted heredoc preserves Markdown:
+
+  ```sh
+  gh api -X POST "repos/$OWNER/$REPO/pulls/$PR_NUMBER/comments/$COMMENT_ID/replies" \
+    -F body=@- <<'EOF'
+  Fixed in `abc1234`; the focused regression test passed.
+  EOF
+  ```
+
 - Do not blindly accept automated suggestions or dismiss findings without
   checking the actual path.
 - Ask the user when a finding requires a product, security, or scope decision.
@@ -70,8 +78,9 @@ record the exact error and link the follow-up issue if there is one.
 ## Request Copilot review
 
 Only request or re-request Copilot when authorized. Preserve the requested
-effort, such as Lite. Check the current head SHA and its CI results before
-requesting review. A passing result on the previous head, or a new head with
+effort, such as Lite. Require the expected CI checks to pass on the exact
+current head SHA before requesting review (for example, Android checks in
+007droid). A passing result on the previous head, or a new head with
 no checks reported yet, does not satisfy the gate. If the head changes during
 verification, verify the new head before requesting. Check for an existing
 pending request on that head before sending another one.
@@ -113,8 +122,10 @@ re-read authoritative state. Then start another one-event background listener
 if the PR is still open. Do not treat the tool's “started background job”
 response as proof that the listener is attached. Confirm its
 `Listening for events.` readiness message from the tool's live output, then
-reread `gh pr view` and `gh pr checks` to close the startup gap; the listener
-does not replay events from before it attaches. If the harness cannot surface a
+refresh the PR head, checks, reviews, inline comments and replies, and thread
+resolution state. The listener does not replay events from before it attaches.
+Before acting on a repeated delivery, check existing replies and resolution
+state so it does not produce duplicate work. If the harness cannot surface a
 readiness message, use a supported interactive session or clearly state the
 watch is not confirmed ready. After every review event, fetch the review and all inline review
 comments. `comment.created` covers ordinary PR comments, not review comments.
@@ -128,10 +139,9 @@ whenever another PR event prompts a state refresh.
 Use the paginated REST endpoints to inspect submitted reviews and inline
 review comments; `gh pr view --comments` by itself is not a complete inline
 thread inventory. For a notification with a review ID, fetch
-`pulls/$PR_NUMBER/reviews/$REVIEW_ID` and its `/comments` endpoint first so
-prior reviews do not obscure the new feedback. Select the fields you need
-before displaying broad listings (`--jq`), especially when tool output is
-truncated:
+the review and its paginated `/comments` endpoint first so prior reviews do not
+obscure new feedback. List IDs and metadata before opening bodies. If an
+inventory is still too long to display, save it to a file and read it in slices:
 
 ```sh
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
@@ -139,10 +149,14 @@ OWNER=${repo%%/*}
 REPO=${repo#*/}
 PR_NUMBER=$(gh pr view --json number --jq .number)
 
-gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/reviews" \
-  --jq '.[] | {id, commit_id, state, body, html_url}'
-gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/comments" \
-  --jq '.[] | {id, in_reply_to_id, pull_request_review_id, path, line, body, html_url}'
+pull="repos/$OWNER/$REPO/pulls/$PR_NUMBER"
+gh api --paginate "$pull/reviews" --jq '.[] | {id, commit_id, state, html_url}'
+gh api "$pull/reviews/$REVIEW_ID" --jq '{id, commit_id, state, body, html_url}'
+gh api --paginate "$pull/reviews/$REVIEW_ID/comments" \
+  --jq '.[] | {id, in_reply_to_id, path, line, html_url}'
+gh api --paginate "$pull/comments" \
+  --jq '.[] | {id, in_reply_to_id, pull_request_review_id, path, line, html_url}'
+gh api "repos/$OWNER/$REPO/pulls/comments/$COMMENT_ID" --jq .body
 ```
 
 The comments endpoint includes replies (`in_reply_to_id`), but not GitHub's
@@ -160,9 +174,8 @@ gh api graphql \
             id
             isResolved
             isOutdated
-            comments(first:100) {
-              nodes { databaseId author { login } body path line }
-              pageInfo { hasNextPage endCursor }
+            comments(first:1) {
+              nodes { databaseId }
             }
           }
           pageInfo { hasNextPage endCursor }
@@ -174,9 +187,8 @@ gh api graphql \
 
 Omit `cursor` on the first request. While the outer `hasNextPage` is true,
 repeat with `-F cursor="$END_CURSOR"` using the returned outer `endCursor`.
-The GraphQL query includes up to 100 comments per thread for convenient
-correlation. For an exhaustive comment/reply inventory, use the paginated REST
-comments endpoint above; match GraphQL `databaseId` to the REST comment `id`.
+Match the first comment's GraphQL `databaseId` to its REST `id`, and use the
+paginated REST comments inventory to find thread replies by `in_reply_to_id`.
 If checks fail or new actionable feedback arrives, investigate, fix, verify
 locally, push, and continue the watch on the new head. Stop when the requested
 review loop is complete, the PR is merged/closed, the user cancels the watch,
