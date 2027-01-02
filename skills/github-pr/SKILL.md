@@ -75,11 +75,15 @@ The one-event background job should finish on the next event and notify the
 agent. On completion, inspect its output and fetch the current PR, reviews,
 inline comments, and checks; events can be duplicated and are only signals to
 re-read authoritative state. Then start another one-event background listener
-if the PR is still open. After starting each listener, reread `gh pr view` and
-`gh pr checks` to close the startup gap; the listener does not replay events
-from before it attaches. After every review event, fetch the review and all
-inline review comments. `comment.created` covers ordinary PR comments, not
-review comments. The currently documented `gh event listen` event types do not
+if the PR is still open. Do not treat the tool's “started background job”
+response as proof that the listener is attached. Confirm its
+`Listening for events.` readiness message from the tool's live output, then
+reread `gh pr view` and `gh pr checks` to close the startup gap; the listener
+does not replay events from before it attaches. If the harness cannot surface a
+readiness message, use a supported interactive session or clearly state the
+watch is not confirmed ready. After every review event, fetch the review and all inline review
+comments. `comment.created` covers ordinary PR comments, not review comments.
+The currently documented `gh event listen` event types do not
 include a separate inline review-comment event, so this listener alone cannot
 guarantee wakeup for a later inline-thread reply. If continuous notification
 for those replies is required, use a supported webhook/notification
