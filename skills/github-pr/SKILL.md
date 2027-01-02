@@ -77,24 +77,41 @@ record the exact error and link the follow-up issue if there is one.
 
 ## Request Copilot review
 
-Only request or re-request Copilot when authorized. Preserve the requested
-effort, such as Lite. Require the expected CI checks to pass on the exact
-current head SHA before requesting review (for example, Android checks in
-007droid). A passing result on the previous head, or a new head with
-no checks reported yet, does not satisfy the gate. If the head changes during
-verification, verify the new head before requesting. Check for an existing
-pending request on that head before sending another one.
+Only request or re-request Copilot when authorized. Once a Copilot review loop
+is authorized, request a fresh review after **every pushed commit that changes
+the PR head**, once the expected CI checks pass on that exact head SHA. This is
+required even when the previous review had no actionable findings or all its
+comments appear addressed: a new commit can introduce new issues. A review of
+an older head is not evidence about the new head. Continue this loop until the
+latest reviewed head has no actionable findings, or the user stops the review
+loop.
 
-Select the requested effort in GitHub's review controls. If the interface
-available to you cannot select or confirm the effort, report the limitation
-instead of silently requesting the default.
+Preserve the requested effort, such as Lite. A passing result on the previous
+head, or a new head with no checks reported yet, does not satisfy the gate. If
+the head changes during verification, verify the new head before requesting.
+Do not submit a duplicate while a Copilot request is pending; wait for its
+result, then request again after any subsequent pushed commit and successful
+CI run.
 
-When the review arrives, match its commit to the current head and read both
-its summary and inline comments. “No open issues” with a `COMMENTED` review
+Prefer GitHub's Copilot code-review API when available so the effort is explicit:
+
+```sh
+gh api -X POST "repos/$OWNER/$REPO/pulls/$PR_NUMBER/copilot-code-review" \
+  -f review_effort=lite
+```
+
+Confirm the response is `PENDING` on the intended current head. If using the
+GitHub UI instead, select and verify the same effort. If the available
+interface cannot select or confirm the requested effort, report that
+limitation instead of silently requesting the default.
+
+When a review arrives, match its commit to the current head and read both its
+summary and all inline comments. “No open issues” with a `COMMENTED` review
 means there may be no actionable findings; it is not an approval or evidence
-that deferred runtime checks passed. Once the requested review has no actionable
-findings, report the result and any remaining blockers; do not request another
-review solely because a bot did not approve.
+that deferred runtime checks passed. Fix actionable findings, verify locally,
+push the fix, and—after CI passes on that new head—request another review at
+the same effort even if the previous comments were fully addressed. Reply to
+each finding and resolve the thread once its fix is pushed and verified.
 
 ## Watch for PR updates
 
