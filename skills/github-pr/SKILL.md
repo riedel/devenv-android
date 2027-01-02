@@ -62,27 +62,29 @@ before pushing another iteration.
 
 Immediately after `gh pr create` succeeds, start an event-driven PR watch; do
 not leave the new PR with only a one-time status check. Capture its URL and head
-SHA, then start the listener in a live terminal/session that remains available:
+SHA, then start a one-event listener as a background job:
 
 ```sh
-gh event listen --resource "$PR_URL" --follow \
+gh event listen --resource "$PR_URL" --count 1 --timeout 24h \
   --event com.github.pull_request.review.submitted.v1,com.github.pull_request.comment.created.v1,com.github.pull_request.state.changed.v1,com.github.pull_request.head.changed.v1,com.github.pull_request.check_suite.status.changed.v1
 ```
 
-For each event, fetch the current PR, reviews, inline comments, and checks;
-events can be duplicated and are only signals to re-read authoritative state.
-The listener does not replay events from before it attaches, so once it reports
-that it is attached, immediately reread `gh pr view` and `gh pr checks` to close
-the startup gap. Keep the listener's event stream visible; when an event
-arrives, inspect its current state from another terminal/session while leaving
-the listener running. After every review event, fetch the review and all inline
-review comments. `comment.created` covers ordinary PR comments, not review
-comments. The currently documented `gh event listen` event types do not include
-a separate inline review-comment event, so this listener alone cannot guarantee
-wakeup for a later inline-thread reply. If continuous notification for those
-replies is required, use a supported webhook/notification integration; otherwise
-state this limitation and fetch all inline comments whenever another PR event
-prompts a state refresh.
+In an agent harness, do not run this as an unattended `--follow` process: the
+long-lived command may collect events without returning control to the agent.
+The one-event background job should finish on the next event and notify the
+agent. On completion, inspect its output and fetch the current PR, reviews,
+inline comments, and checks; events can be duplicated and are only signals to
+re-read authoritative state. Then start another one-event background listener
+if the PR is still open. After starting each listener, reread `gh pr view` and
+`gh pr checks` to close the startup gap; the listener does not replay events
+from before it attaches. After every review event, fetch the review and all
+inline review comments. `comment.created` covers ordinary PR comments, not
+review comments. The currently documented `gh event listen` event types do not
+include a separate inline review-comment event, so this listener alone cannot
+guarantee wakeup for a later inline-thread reply. If continuous notification
+for those replies is required, use a supported webhook/notification
+integration; otherwise state this limitation and fetch all inline comments
+whenever another PR event prompts a state refresh.
 
 Use the paginated REST endpoints to inspect all submitted reviews and inline
 review comments; `gh pr view --comments` by itself is not a complete inline
